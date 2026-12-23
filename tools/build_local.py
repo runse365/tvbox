@@ -152,7 +152,7 @@ class TVBox本地构建器:
             print(f"  ✓ {来源}校验通过，MD5: {md5}")
             return True
 
-        print("\\n=== 下载 Spider ===")
+        print("\n=== 下载 Spider ===")
         cf_proxy = 'https://wild-butterfly-88a5.juestnow.workers.dev'
         下载列表 = [
             ('cf-proxy', cf_proxy + '?q=' + url, 60),
