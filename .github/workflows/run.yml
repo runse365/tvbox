@@ -8,10 +8,11 @@ on:
       - master
     paths:
       - "tools/**"
+permissions:
+  contents: write
 jobs:
   xiaosa:
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - name: Checkout the branch
         uses: actions/checkout@v7
@@ -92,7 +93,6 @@ jobs:
   git-push:
     needs: [xiaosa, fty]
     runs-on: ubuntu-latest
-    if: always()
     steps:
       - name: Checkout the branch
         uses: actions/checkout@v7
@@ -101,7 +101,6 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: xiaosa-output
-        continue-on-error: true
 
       - name: Download fty artifacts
         uses: actions/download-artifact@v8
