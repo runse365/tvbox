@@ -61,7 +61,6 @@ jobs:
 
   fty:
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - name: Checkout the branch
         uses: actions/checkout@v7
@@ -106,8 +105,6 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: fty-output
-        continue-on-error: true
-
       - name: Sync fan.txt md5
         run: |
           if [ -f jar/fan.txt ]; then
