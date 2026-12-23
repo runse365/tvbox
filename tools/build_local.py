@@ -110,6 +110,8 @@ class TVBox本地构建器:
                 print(f"  下载: {尝试url}")
                 resp = self.session.get(尝试url, timeout=30, allow_redirects=True)
                 resp.raise_for_status()
+                if not resp.content:
+                    raise ValueError('服务器返回空文件')
                 with open(实际保存路径, 'wb') as f:
                     f.write(resp.content)
                 print(f"  ✓ 保存到: {实际保存路径}")
@@ -122,73 +124,57 @@ class TVBox本地构建器:
         return False, None
 
     def 下载spider(self):
-        """下载 spider 文件，支持多种备用方案"""
+        """下载并严格校验 Spider；任何候选文件不符合 MD5/ZIP 特征均拒绝使用。"""
         spider_url = self.数据.get('spider', '')
         if not spider_url:
             print("✗ 未找到 spider 配置")
             return False
-
-        # 提取 URL 和 MD5（去掉 ;md5;xxx 部分）
         parts = spider_url.split(';')
-        url = parts[0]
-        expected_md5 = parts[2] if len(parts) > 2 else ''
+        url = self.替换代理域名(parts[0])
+        expected_md5 = parts[2].strip().lower() if len(parts) > 2 and parts[1].lower() == 'md5' else ''
         spider_path = self.输出目录 / 'spider.jar'
+        if expected_md5 and not re.fullmatch(r'[0-9a-f]{32}', expected_md5):
+            print(f"✗ Spider MD5 格式无效: {expected_md5}")
+            return False
 
-        print(f"\n=== 下载 Spider ===")
-        url = self.替换代理域名(url)
-
-        # 方案1: 通过 CF Worker 代理下载（优先）
-        cf_proxy = 'https://wild-butterfly-88a5.juestnow.workers.dev'
-        try:
-            proxy_url = f"{cf_proxy}?q={url}"
-            print(f"  下载(cf-proxy): {proxy_url[:80]}...")
-            resp = self.session.get(proxy_url, timeout=60, allow_redirects=True)
-            resp.raise_for_status()
-            content = resp.content
-            if len(content) > 1000 and content[:2] == b'PK':
-                with open(spider_path, 'wb') as f:
-                    f.write(content)
-                md5 = self.计算MD5(spider_path)
-                print(f"  ✓ cf-proxy保存到: {spider_path}")
-                print(f"  MD5: {md5}")
-                self.数据['spider'] = f"./spider.jar;md5;{md5}"
-                return True
-            else:
-                print(f"  ✗ cf-proxy返回内容非有效jar (大小: {len(content)})")
-        except Exception as e:
-            print(f"  ✗ cf-proxy下载失败: {e}")
-
-        # 方案2: 用 requests 直接下载
-        try:
-            print(f"  下载(requests): {url}")
-            resp = self.session.get(url, timeout=30, allow_redirects=True)
-            resp.raise_for_status()
-            with open(spider_path, 'wb') as f:
-                f.write(resp.content)
-            md5 = self.计算MD5(spider_path)
-            print(f"  ✓ 保存到: {spider_path}")
-            print(f"  MD5: {md5}")
+        def 校验并保存(content, 来源):
+            if len(content) <= 1000 or content[:2] != b'PK':
+                print(f"  ✗ {来源}返回内容不是有效 JAR (大小: {len(content)})")
+                return False
+            md5 = hashlib.md5(content).hexdigest()
+            if expected_md5 and md5 != expected_md5:
+                print(f"  ✗ {来源} MD5 不匹配: 期望 {expected_md5}，实际 {md5}")
+                return False
+            临时文件 = spider_path.with_suffix('.jar.tmp')
+            临时文件.write_bytes(content)
+            临时文件.replace(spider_path)
             self.数据['spider'] = f"./spider.jar;md5;{md5}"
+            print(f"  ✓ {来源}校验通过，MD5: {md5}")
             return True
-        except Exception as e:
-            print(f"  ✗ requests下载失败: {e}")
 
-        # 方案3: 使用已有的 spider.jar（从上级目录查找）
+        print("\\n=== 下载 Spider ===")
+        cf_proxy = 'https://wild-butterfly-88a5.juestnow.workers.dev'
+        下载列表 = [
+            ('cf-proxy', cf_proxy + '?q=' + url, 60),
+            ('requests', url, 30),
+        ]
+        for 来源, 下载地址, timeout in 下载列表:
+            try:
+                print(f"  下载({来源}): {下载地址[:100]}...")
+                resp = self.session.get(下载地址, timeout=timeout, allow_redirects=True)
+                resp.raise_for_status()
+                if 校验并保存(resp.content, 来源):
+                    return True
+            except Exception as e:
+                print(f"  ✗ {来源}下载失败: {e}")
+
         import shutil
         for candidate in [Path('../xiaosa/spider.jar'), Path('../jar/spider.jar'), Path('spider.jar')]:
             candidate = candidate.resolve() if not candidate.is_absolute() else candidate
             if candidate.exists() and candidate.stat().st_size > 1000:
-                print(f"  使用已有文件: {candidate}")
-                shutil.copy2(candidate, spider_path)
-                md5 = self.计算MD5(spider_path)
-                print(f"  ✓ 复制到: {spider_path}")
-                print(f"  MD5: {md5}")
-                if expected_md5 and md5 != expected_md5:
-                    print(f"  ⚠️ MD5不匹配 (期望: {expected_md5})")
-                self.数据['spider'] = f"./spider.jar;md5;{md5}"
-                return True
-
-        print(f"  ✗ 所有下载方案均失败，spider.jar 未生成")
+                if 校验并保存(candidate.read_bytes(), f"已有文件 {candidate}"):
+                    return True
+        print("✗ Spider 下载/校验全部失败，终止构建")
         return False
 
     def 是URL(self, 路径):
@@ -212,6 +198,7 @@ class TVBox本地构建器:
         """下载 ext 中的 JSON 文件"""
         print(f"\n=== 下载 ext 文件 ===")
         下载计数 = 0
+        全部成功 = True
 
         for site in self.数据.get('sites', []):
             ext = site.get('ext', '')
@@ -226,12 +213,16 @@ class TVBox本地构建器:
                     if 成功:
                         site['ext'] = f"./json/{实际文件名}"
                         下载计数 += 1
+                    else:
+                        全部成功 = False
                 elif 文件名.endswith('.js'):
                     保存路径 = self.输出目录 / 'js' / 文件名
                     成功, 实际文件名 = self.下载文件(ext, 保存路径)
                     if 成功:
                         site['ext'] = f"./js/{实际文件名}"
                         下载计数 += 1
+                    else:
+                        全部成功 = False
 
             # 处理字典类型的 ext
             elif isinstance(ext, dict):
@@ -244,14 +235,17 @@ class TVBox本地构建器:
                             if 成功:
                                 ext[key] = f"./json/{实际文件名}"
                                 下载计数 += 1
+                            else:
+                                全部成功 = False
 
         print(f"  共下载 {下载计数} 个 ext 文件")
-        return 下载计数
+        return 全部成功
 
     def 下载api文件(self):
         """下载 api 中的 PY 文件（JS 文件保持原链接）"""
         print(f"\n=== 下载 api 文件 ===")
         下载计数 = 0
+        全部成功 = True
 
         for site in self.数据.get('sites', []):
             api = site.get('api', '')
@@ -265,17 +259,20 @@ class TVBox本地构建器:
                     if 成功:
                         site['api'] = f"./py/{实际文件名}"
                         下载计数 += 1
+                    else:
+                        全部成功 = False
                 elif 文件名.endswith('.js'):
                     # JS 文件不下载，保持原链接
                     print(f"  跳过 JS (保持原链接): {api}")
 
         print(f"  共下载 {下载计数} 个 api 文件")
-        return 下载计数
+        return 全部成功
 
     def 下载lives文件(self):
         """下载 lives 中的文件"""
         print(f"\n=== 下载 lives 文件 ===")
         下载计数 = 0
+        全部成功 = True
 
         for live in self.数据.get('lives', []):
             url = live.get('url', '')
@@ -286,9 +283,11 @@ class TVBox本地构建器:
                 if 成功:
                     live['url'] = f"./json/{实际文件名}"
                     下载计数 += 1
+                else:
+                    全部成功 = False
 
         print(f"  共下载 {下载计数} 个 lives 文件")
-        return 下载计数
+        return 全部成功
 
     def 压缩flags(self, flags):
         """压缩 flags 列表，去除带空格的重复项"""
@@ -363,10 +362,23 @@ class TVBox本地构建器:
         self.创建目录结构()
 
         # 下载各类资源
-        self.下载spider()
-        self.下载ext文件()
-        self.下载api文件()
-        self.下载lives文件()
+        检查项 = [
+            ('Spider', self.下载spider),
+            ('EXT', self.下载ext文件),
+            ('API', self.下载api文件),
+            ('Lives', self.下载lives文件),
+        ]
+        失败项 = []
+        for 名称, 执行函数 in 检查项:
+            try:
+                if not 执行函数():
+                    失败项.append(名称)
+            except Exception as e:
+                print(f"✗ {名称}处理异常: {e}")
+                失败项.append(名称)
+        if 失败项:
+            print(f"✗ 构建失败，以下步骤未通过: {', '.join(失败项)}")
+            return False
 
         # 保存配置
         self.保存配置()
