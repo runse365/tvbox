@@ -123,7 +123,7 @@ jobs:
           git add .
           if ! git diff-index --quiet HEAD --; then
             git commit -m "更新源 $(date +%Y%m%d%H%M)"
-            git push -f origin master
+            git push origin master
           else
             echo "没有文件更新，不执行 git push"
           fi
