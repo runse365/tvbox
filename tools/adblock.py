@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Apply the repository's central TVBox ad-domain blocklist to every published root config."""
+"""Centralized blocklist sync; runs after scheduled source refreshes.
+
+Apply the repository's central TVBox ad-domain blocklist to every published root config."""
 import json
 from pathlib import Path
 
