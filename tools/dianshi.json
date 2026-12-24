@@ -83,7 +83,7 @@
 ],
 "rules":[
 {"name":"proxy","hosts":["mypikpak.com",".*workers.dev","www.cilixiong.com","*.t4tv.hz.cz","kuba222.com","mp4us.com","dydhhy.com","magicalsearch.top","api123.adys.app","raw.githubusercontent.com","googlevideo.com","cdn.v82u1l.com","cdn.iz8qkg.com","cdn.kin6c1.com","c.biggggg.com","c.olddddd.com","haiwaikan.com","www.histar.tv","youtube.com","uhibo.com",".*boku.*",".*nivod.*",".*ulivetv.*"]},
-{"name":"磁力廣告","hosts":["magnet"],"regex":["更多","社區","xuu","最新","最新","直播","更新","社区","有趣","有趣","英皇体育","全中文AV在线","澳门皇冠赌场","哥哥快来","美女荷官","裸聊","新片首发","UUE29"]},
+{"name":"磁力廣告","hosts":["magnet"],"regex":["更多","社區","xuu","最新","最新","直播","更新","社区","有趣","有趣","英皇体育","全中文AV在线","澳门皇冠赌场","哥哥快来","美女荷官","裸聊","新片首发","UUE29", "澳门", "澳門", "皇冠", "皇冠赌场", "皇冠賭場", "赌场", "賭場", "澳门皇冠", "澳門皇冠", "新葡京", "葡京", "永利", "威尼斯人", "金沙", "博彩", "赌博", "賭博", "下注", "投注", "押注", "娱乐城", "娛樂城", "真人荷官", "荷官", "百家乐", "百家樂", "龙虎", "龍虎", "轮盘", "輪盤", "体育博彩", "體育博彩", "体育投注", "體育投注", "足球投注", "滚球", "滾球", "六合彩", "私彩", "博彩开奖", "註冊送彩金", "注册送彩金", "首存优惠", "首存優惠", "返水", "送彩金", "casino", "gambling", "sportsbet", "sports-betting", "betting"]},
 {"name":"海外看","hosts":["haiwaikan"],"regex":["8.16","8.1748","10.0099","10.3333","10.85","12.33","16.0599"]},
 {"name":"索尼","hosts":["suonizy"],"regex":["15.1666","15.2666"]},
 {"name":"星星","hosts":["aws.ulivetv.net"],"regex":["#EXT-X-DISCONTINUITY\\r*\\n*#EXTINF:8,[\\s\\S]*?#EXT-X-DISCONTINUITY"]},
