@@ -109,6 +109,10 @@ jobs:
           name: fty-output
         continue-on-error: true
 
+      - name: Apply centralized TVBox ad blocklist
+        run: |
+          python tools/adblock.py
+
       - name: Sync fan.txt md5
         run: |
           if [ -f jar/fan.txt ]; then
