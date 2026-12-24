@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Reapply centralized TVBox ad domains and HLS ad-removal rules after source refreshes."""
+"""Reapply centralized TVBox ad domains and HLS ad-removal rules after source refreshes.
+Version: 2 - include parent ad domains and all HLS ad-removal rules.
+"""
 import json
 from pathlib import Path
 
@@ -9,7 +11,7 @@ CONFIGS = [
     "0827.json", "9918.json", "99188.json", "js.json", "jsm.json",
     "dianshi.json", "fty.json",
 ]
-REQUIRED = ["701701.com", "www.701701.com"]
+REQUIRED = ["701701.com", "www.701701.com", "ffzyad.com"]
 
 def load(path):
     with path.open("r", encoding="utf-8") as f:
