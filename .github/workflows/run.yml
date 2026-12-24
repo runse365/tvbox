@@ -22,6 +22,8 @@ jobs:
     steps:
       - name: Checkout the branch
         uses: actions/checkout@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       # - name: wget the xiaosa
       #   run: |
@@ -138,7 +140,7 @@ jobs:
           git add .
           if ! git diff-index --quiet HEAD --; then
             git commit -m "更新源 $(date +%Y%m%d%H%M)"
-            git push -f origin master
+            git push -f origin HEAD:refs/heads/master
           else
             echo "没有文件更新，不执行 git push"
           fi
