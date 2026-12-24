@@ -105,6 +105,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: fty-output
+
       - name: Sync fan.txt md5
         run: |
           if [ -f jar/fan.txt ]; then
@@ -116,6 +117,12 @@ jobs:
               fi
             done
           fi
+
+      - name: Validate stable config before publishing
+        run: |
+          python3 tools/check_stable.py --local-only
+          git diff --check
+
       - name: Git push assets to "release" branch
         run: |
           git config --local user.name "github-actions[bot]"
