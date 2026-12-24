@@ -1,4 +1,11 @@
 name: Update xiaosa
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tvbox-master-refresh
+  cancel-in-progress: false
 on:
   workflow_dispatch:
   schedule:
