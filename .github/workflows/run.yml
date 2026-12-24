@@ -8,10 +8,11 @@ on:
       - master
     paths:
       - "tools/**"
+permissions:
+  contents: write
 jobs:
   xiaosa:
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - name: Checkout the branch
         uses: actions/checkout@v7
@@ -60,7 +61,6 @@ jobs:
 
   fty:
     runs-on: ubuntu-latest
-    continue-on-error: true
     steps:
       - name: Checkout the branch
         uses: actions/checkout@v7
@@ -92,7 +92,6 @@ jobs:
   git-push:
     needs: [xiaosa, fty]
     runs-on: ubuntu-latest
-    if: always()
     steps:
       - name: Checkout the branch
         uses: actions/checkout@v7
@@ -101,13 +100,11 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: xiaosa-output
-        continue-on-error: true
 
       - name: Download fty artifacts
         uses: actions/download-artifact@v8
         with:
           name: fty-output
-        continue-on-error: true
 
       - name: Sync fan.txt md5
         run: |
@@ -120,6 +117,12 @@ jobs:
               fi
             done
           fi
+
+      - name: Validate stable config before publishing
+        run: |
+          python3 tools/check_stable.py --local-only
+          git diff --check
+
       - name: Git push assets to "release" branch
         run: |
           git config --local user.name "github-actions[bot]"
@@ -127,7 +130,7 @@ jobs:
           git add .
           if ! git diff-index --quiet HEAD --; then
             git commit -m "更新源 $(date +%Y%m%d%H%M)"
-            git push -f origin master
+            git push origin master
           else
             echo "没有文件更新，不执行 git push"
           fi
