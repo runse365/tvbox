@@ -12,6 +12,7 @@ CONFIGS = [
     "dianshi.json", "fty.json",
 ]
 REQUIRED = ["701701.com", "www.701701.com", "ffzyad.com"]
+REQUIRED_MAGNET_MARKERS = ["701701\\.com", "www\\.701701\\.com", "701701"]
 
 def load(path):
     with path.open("r", encoding="utf-8") as f:
@@ -52,6 +53,13 @@ def main():
             if key not in seen:
                 merged_rules.append(rule)
                 seen.add(key)
+        # Reapply 701701 markers to every magnet rule, including older duplicate rules.
+        for rule in merged_rules:
+            if "magnet" in (rule.get("hosts") or []):
+                patterns = rule.setdefault("regex", [])
+                for marker in REQUIRED_MAGNET_MARKERS:
+                    if marker not in patterns:
+                        patterns.append(marker)
         if merged_ads != old_ads or merged_rules != old_rules:
             data["ads"] = merged_ads
             data["rules"] = merged_rules
