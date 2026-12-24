@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Reapply centralized TVBox ad domains and HLS ad-removal rules after source refreshes.
-Version: 2 - include parent ad domains and all HLS ad-removal rules.
+Version: 3 - include parent ad domains and all HLS ad-removal rules.
 """
 import json
 from pathlib import Path
