@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
-"""Centralized blocklist sync; runs after scheduled source refreshes.
-
-Apply the repository's central TVBox ad-domain blocklist to every published root config."""
+"""Reapply centralized TVBox ad domains and HLS ad-removal rules after source refreshes."""
 import json
 from pathlib import Path
 
@@ -22,22 +20,42 @@ def save(path, data):
         json.dump(data, f, ensure_ascii=False, indent=2)
         f.write("\n")
 
+def stable_ad_rules(stable):
+    """Keep stream-cleaning rules; exclude proxy, sniffing and auto-click rules."""
+    result = []
+    for rule in stable.get("rules", []) or []:
+        name = str(rule.get("name", ""))
+        if any(word in name.lower() for word in ("proxy", "嗅探", "点击", "點擊")):
+            continue
+        result.append(rule)
+    return result
+
 def main():
-    central = load(ROOT / "stable.json")
-    blocked = list(dict.fromkeys([*(central.get("ads") or []), *REQUIRED]))
+    stable = load(ROOT / "stable.json")
+    blocked = list(dict.fromkeys([*(stable.get("ads") or []), *REQUIRED]))
+    ad_rules = stable_ad_rules(stable)
     changed = []
     for name in CONFIGS:
         path = ROOT / name
         if not path.exists():
             continue
         data = load(path)
-        old = data.get("ads") or []
-        merged = list(dict.fromkeys([*blocked, *old, *REQUIRED]))
-        if merged != old:
-            data["ads"] = merged
+        old_ads = data.get("ads") or []
+        merged_ads = list(dict.fromkeys([*blocked, *old_ads, *REQUIRED]))
+        old_rules = data.get("rules") or []
+        seen = {json.dumps(rule, ensure_ascii=False, sort_keys=True) for rule in old_rules}
+        merged_rules = list(old_rules)
+        for rule in ad_rules:
+            key = json.dumps(rule, ensure_ascii=False, sort_keys=True)
+            if key not in seen:
+                merged_rules.append(rule)
+                seen.add(key)
+        if merged_ads != old_ads or merged_rules != old_rules:
+            data["ads"] = merged_ads
+            data["rules"] = merged_rules
             save(path, data)
             changed.append(name)
-    print("Applied", len(blocked), "central ad domains to:", ", ".join(changed))
+    print(f"Applied {len(blocked)} blocked domains and {len(ad_rules)} stream ad rules to: {', '.join(changed)}")
 
 if __name__ == "__main__":
     main()
