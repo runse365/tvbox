@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Validate the published TVBox stable.json and its bundled local resources.
+"""Validate stable.json and its bundled local resources.
 
-Remote playback endpoints are intentionally reported as warnings only: HTTP
-availability does not prove that a TVBox client can decode/play a stream.
+Use --local-only in build pipelines to validate the candidate without depending
+on GitHub Raw/CDN availability. Remote playback checks are informational only.
 """
 import hashlib
 import json
@@ -10,7 +10,6 @@ import re
 import sys
 import time
 from pathlib import Path
-from urllib.error import URLError, HTTPError
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,7 +40,6 @@ def local_refs(value, where="$"):
         for index, child in enumerate(value):
             yield from local_refs(child, f"{where}[{index}]")
     elif isinstance(value, str) and value.startswith("./"):
-        # Values with metadata suffixes (e.g. ;md5;...) refer to the first part.
         path_text = value.split(";", 1)[0]
         if not any(token in path_text for token in ("{", "}", "$")):
             yield where, path_text
@@ -68,7 +66,9 @@ def check_local_resources(data):
             ok = fail(f"invalid Spider MD5 declaration: {expected}") and ok
         else:
             spider_file = (ROOT / parts[0].removeprefix("./")).resolve()
-            if spider_file.is_file():
+            if not spider_file.is_file():
+                ok = fail(f"Spider file missing: {spider_file}") and ok
+            else:
                 actual = hashlib.md5(spider_file.read_bytes()).hexdigest()
                 if actual != expected:
                     ok = fail(f"Spider MD5 mismatch: expected {expected}, got {actual}") and ok
@@ -101,8 +101,6 @@ def check_raw_endpoint():
 
 
 def warn_remote_lives(data):
-    # Do not fail the build on third-party IPTV endpoints: transient HTTP errors,
-    # geo restrictions and client-specific playback rules are common.
     lives = data.get("lives", [])
     for item in lives if isinstance(lives, list) else []:
         url = item.get("url") if isinstance(item, dict) else None
@@ -117,10 +115,12 @@ def warn_remote_lives(data):
 
 
 def main():
+    local_only = "--local-only" in sys.argv[1:]
     try:
         data = load_config()
     except Exception as exc:
-        return 1 if fail(str(exc)) is False else 0
+        fail(str(exc))
+        return 1
 
     sites = data.get("sites")
     if not isinstance(sites, list) or not sites:
@@ -128,7 +128,7 @@ def main():
         return 1
 
     keys = [site.get("key") for site in sites if isinstance(site, dict)]
-    if len(keys) != len(sites) or any(not key for key in keys):
+    if len(keys) != len(sites) or any(not isinstance(key, str) or not key.strip() for key in keys):
         fail("every site must be an object with a non-empty key")
         return 1
     duplicates = sorted({key for key in keys if keys.count(key) > 1})
@@ -138,6 +138,10 @@ def main():
 
     print(f"OK: stable.json parsed; {len(sites)} sites, {len(data.get('lives', []))} live groups")
     local_ok = check_local_resources(data)
+    if local_only:
+        print("INFO: skipped network checks (--local-only)")
+        return 0 if local_ok else 1
+
     raw_ok = check_raw_endpoint()
     warn_remote_lives(data)
     return 0 if local_ok and raw_ok else 1
