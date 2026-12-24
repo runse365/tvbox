@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Reapply centralized TVBox ad domains and HLS ad-removal rules after source refreshes.
-Version: 3 - include parent ad domains and all HLS ad-removal rules.
+Version: 4 - include 701701 ad markers in magnet metadata filtering.
 """
 import json
 from pathlib import Path
