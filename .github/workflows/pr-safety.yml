@@ -1,0 +1,119 @@
+name: TVBox PR Safety Checks
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - "stable.json"
+      - "tools/**"
+      - ".github/workflows/**"
+      - "jar/**"
+      - "js/**"
+      - "json/**"
+      - "py/**"
+      - "tvboxtv.txt"
+      - "tvlive.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tvbox-pr-safety-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-validation:
+    name: Static validation (no production writes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout PR revision
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install build dependencies
+        run: python -m pip install --disable-pip-version-check requests
+
+      - name: Compile Python tools
+        run: python -m py_compile tools/build_local.py tools/check_stable.py
+
+      - name: Validate stable.json structure and unique site keys
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("stable.json")
+          data = json.loads(path.read_text(encoding="utf-8"))
+          assert isinstance(data, dict), "stable.json root must be an object"
+          sites = data.get("sites")
+          assert isinstance(sites, list) and sites, "sites must be a non-empty array"
+          keys = []
+          for index, site in enumerate(sites):
+              assert isinstance(site, dict), f"sites[{index}] must be an object"
+              key = site.get("key")
+              assert isinstance(key, str) and key.strip(), f"sites[{index}].key is empty"
+              keys.append(key)
+          duplicates = sorted({key for key in keys if keys.count(key) > 1})
+          assert not duplicates, "duplicate site keys: " + ", ".join(duplicates)
+          print(f"OK: {len(sites)} sites; keys are unique")
+          PY
+
+      - name: Validate stable local resources
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import re
+          from pathlib import Path
+
+          root = Path(".").resolve()
+          data = json.loads((root / "stable.json").read_text(encoding="utf-8"))
+          refs = []
+          def walk(value, where="$"):
+              if isinstance(value, dict):
+                  for key, child in value.items():
+                      walk(child, f"{where}.{key}")
+              elif isinstance(value, list):
+                  for index, child in enumerate(value):
+                      walk(child, f"{where}[{index}]")
+              elif isinstance(value, str) and value.startswith("./"):
+                  relative = value.split(";", 1)[0][2:]
+                  if not any(token in relative for token in ("{", "}", "$")):
+                      refs.append((where, relative))
+          walk(data)
+          for where, relative in refs:
+              candidate = (root / relative).resolve()
+              assert candidate.is_relative_to(root), f"path escapes repository: {where} -> {relative}"
+              assert candidate.is_file(), f"missing local resource: {where} -> {relative}"
+          spider = data.get("spider", "")
+          parts = spider.split(";") if isinstance(spider, str) else []
+          if len(parts) >= 3 and parts[1].lower() == "md5":
+              expected = parts[2].strip().lower()
+              assert re.fullmatch(r"[0-9a-f]{32}", expected), f"invalid Spider MD5: {expected}"
+              spider_path = (root / parts[0].removeprefix("./")).resolve()
+              assert spider_path.is_file(), f"Spider file missing: {spider_path}"
+              actual = hashlib.md5(spider_path.read_bytes()).hexdigest()
+              assert actual == expected, f"Spider MD5 mismatch: expected {expected}, got {actual}"
+              print(f"OK: Spider MD5 matches ({actual})")
+          print(f"OK: {len(refs)} local resource references exist")
+          PY
+
+      - name: Confirm PR checks cannot publish to master
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          workflow = Path(".github/workflows/pr-safety.yml").read_text(encoding="utf-8")
+          assert "contents: read" in workflow
+          assert "git push" not in workflow
+          assert "contents: write" not in workflow
+          print("OK: PR safety workflow has read-only permissions and no push step")
+          PY
