@@ -107,13 +107,13 @@ jobs:
           print(f"OK: {len(refs)} local resource references exist")
           PY
 
-      - name: Confirm PR checks cannot publish to master
+      - name: Verify workflow permissions are read-only
         run: |
           python - <<'PY'
           from pathlib import Path
+
           workflow = Path(".github/workflows/pr-safety.yml").read_text(encoding="utf-8")
-          assert "contents: read" in workflow
-          assert "git push" not in workflow
-          assert "contents: write" not in workflow
-          print("OK: PR safety workflow has read-only permissions and no push step")
+          permissions = workflow.split("permissions:", 1)[1].split("concurrency:", 1)[0]
+          assert permissions.strip() == "contents: read", "PR workflow permissions must remain read-only"
+          print("OK: PR safety workflow has contents: read permissions")
           PY
