@@ -216,7 +216,7 @@
             "10.85"
         ]
     },
-        {"name":"磁力广告","hosts":["magnet"],"regex":["更多","社 區","x u u","最 新","更 新","社 区","有趣","有 趣","英皇体育","全中文AV在线","澳门皇冠赌场","哥哥快来","美女荷官","裸聊","新片首发","UUE29"]}
+        {"name":"磁力广告","hosts":["magnet"],"regex":["更多","社 區","x u u","最 新","更 新","社 区","有趣","有 趣","英皇体育","全中文AV在线","澳门皇冠赌场","哥哥快来","美女荷官","裸聊","新片首发","UUE29", "澳门", "澳門", "皇冠", "皇冠赌场", "皇冠賭場", "赌场", "賭場", "澳门皇冠", "澳門皇冠", "新葡京", "葡京", "永利", "威尼斯人", "金沙", "博彩", "赌博", "賭博", "下注", "投注", "押注", "娱乐城", "娛樂城", "真人荷官", "荷官", "百家乐", "百家樂", "龙虎", "龍虎", "轮盘", "輪盤", "体育博彩", "體育博彩", "体育投注", "體育投注", "足球投注", "滚球", "滾球", "六合彩", "私彩", "博彩开奖", "註冊送彩金", "注册送彩金", "首存优惠", "首存優惠", "返水", "送彩金", "casino", "gambling", "sportsbet", "sports-betting", "betting"]}
     ],
     "ijk":[
         {"group":"软解码","options":[{"category":4,"name":"opensles","value":"0"},{"category":4,"name":"overlay-format","value":"842225234"},{"category":4,"name":"framedrop","value":"1"},{"category":4,"name":"soundtouch","value":"1"},{"category":4,"name":"start-on-prepared","value":"1"},{"category":1,"name":"http-detect-range-support","value":"0"},{"category":1,"name":"fflags","value":"fastseek"},{"category":2,"name":"skip_loop_filter","value":"48"},{"category":4,"name":"reconnect","value":"1"},{"category":4,"name":"enable-accurate-seek","value":"0"},{"category":4,"name":"mediacodec","value":"0"},{"category":4,"name":"mediacodec-auto-rotate","value":"0"},{"category":4,"name":"mediacodec-handle-resolution-change","value":"0"},{"category":4,"name":"mediacodec-hevc","value":"0"},{"category":1,"name":"dns_cache_timeout","value":"600000000"}]},
